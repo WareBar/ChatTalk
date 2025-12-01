@@ -17,7 +17,7 @@ Including another URLconf
 from django.contrib import admin
 from django.urls import path, include
 from rest_framework_simplejwt.views import TokenRefreshView, TokenObtainPairView 
-
+from webpush import urls as webpush_urls
 from User.views import CreateUserView, UserProfileView
 
 urlpatterns = [
@@ -27,5 +27,6 @@ urlpatterns = [
     path('auth/token/refresh', TokenRefreshView.as_view(), name="refresh_token"),
     path('auth/user/register/', CreateUserView.as_view(), name="register"),
     path("auth/user/profile", UserProfileView.as_view(), name="profile"),
+    path('webpush/', include((webpush_urls, "webpush"), namespace="webpush")),
 ]
 

@@ -47,6 +47,7 @@ SIMPLE_JWT = {
 INSTALLED_APPS = [
     'daphne',
     'corsheaders',
+    "webpush",
     'channels',
     'django.contrib.admin',
     'django.contrib.auth',
@@ -156,3 +157,11 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 CORS_ALLOW_ALL_ORIGINS = True #to avoid problems in the deployment or fullstack dev
 CORS_ALLOW_CREDENTIALS = True
 
+
+WEBPUSH_SETTINGS = {
+    "VAPID_PUBLIC_KEY": "BGP5MPtM2rzUiwxhWFaaMr1m05ee_mFTzIArtDzWcdxYUJlKRK_aQLdNSV80WgrvAGi7JvAUKy4tcJURuHjfJn8",
+    "VAPID_PRIVATE_KEY": "fot7I3C37kIYEjCY85I0XJlezL4roBKWd3Hrypms2_g",
+    "VAPID_ADMIN_EMAIL": "admin@example.com",
+}
+
+CSRF_TRUSTED_ORIGINS = ["http://localhost:5173"]

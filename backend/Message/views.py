@@ -3,6 +3,12 @@ from Message.serializers import ConversationSerializer, MessageSerializer, Notif
 from Message.models import Conversation, Message, Notification
 from django.core.exceptions import FieldError, ValidationError as DjangoValidationError # Import Django's ValidationErrors
 from rest_framework.permissions import AllowAny
+from webpush import send_user_notification
+from django.http import JsonResponse
+from rest_framework.decorators import api_view, permission_classes
+from rest_framework.permissions import IsAuthenticated
+from webpush.models import SubscriptionInfo, PushInformation
+
 
 class ConversationViewSet(viewsets.ModelViewSet):
     queryset = Conversation.objects.all()
@@ -79,3 +85,50 @@ class NotificationViewSet(viewsets.ModelViewSet):
         
         queryset = notifications
         return queryset.order_by('-created_at')
+    
+
+
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
+def notify_user(request):
+    payload = {
+        "head": request.data.get("head", "New Alert!"),
+        "body": request.data.get("body", "You have a new notification 🎉"),
+    }
+    send_user_notification(user=request.user, payload=payload, ttl=1000)
+    return JsonResponse({"status": "Notification sent"})
+
+
+
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
+def save_subscription(request):
+    user = request.user
+    sub_data = request.data
+
+    if not sub_data.get("endpoint"):
+        return JsonResponse({"error": "No endpoint in subscription"}, status=400)
+
+    # Extract keys from subscription JSON
+    keys = sub_data.get("keys", {})
+    auth_key = keys.get("auth", "")
+    p256dh_key = keys.get("p256dh", "")
+
+    # 1️⃣ Save subscription JSON into SubscriptionInfo
+    subscription, created = SubscriptionInfo.objects.get_or_create(
+        endpoint=sub_data["endpoint"],  # unique identifier
+        defaults={
+            "browser": sub_data.get("browser", "unknown"),
+            "auth": auth_key,
+            "p256dh": p256dh_key,
+            "user_agent": request.META.get("HTTP_USER_AGENT", ""),
+        }
+    )
+
+    # 2️⃣ Create or get PushInformation linking user and subscription
+    push_info, created = PushInformation.objects.get_or_create(
+        user=user,
+        subscription=subscription
+    )
+
+    return JsonResponse({"status": "subscription saved"})
