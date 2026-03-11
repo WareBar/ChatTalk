@@ -1,27 +1,28 @@
-// import './App.css'
-
-// function App() {
-
-
-//   return (
-//     <>
-//     <p className='text-2'>Hello world</p>
-//     </>
-//   )
-// }
-
-// export default App
+import { router } from "@/routes";
 import { RouterProvider } from "react-router-dom";
-import {router} from "./routes/index"
 import { AuthProvider } from "./context/AuthContext";
+import { Toaster } from "@/components/ui/sonner"
+import { GoogleOAuthProvider } from '@react-oauth/google';
+import { usePresence } from "./hooks/usePresence";
 
-function App(){
+function App() {
+
+
   return (
     <AuthProvider>
-      <RouterProvider router={router}/>
+        <GoogleOAuthProvider clientId={import.meta.env.VITE_GOOGLE_CLIENT_ID}>
+          <PresenceManager/>
+          <RouterProvider router={router}/>
+        </GoogleOAuthProvider>
+      <Toaster/>
     </AuthProvider>
   )
 }
 
+// for tracking the logged-in user internet status, offline or online
+function PresenceManager() {
+  usePresence()
+  return null
+}
 
 export default App

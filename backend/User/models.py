@@ -65,8 +65,9 @@ class User(AbstractBaseUser, PermissionsMixin):
     is_staff = models.BooleanField(default=False)
     # to track user activity
     date_joined = models.DateTimeField(default=timezone.now)
-    last_login = models.DateTimeField(blank=True, null=False, default=timezone.now)
-
+    is_online = models.BooleanField(default=False)
+    last_seen = models.DateTimeField(null=True, blank=True)
+    active_connections = models.IntegerField(default=0)
     objects = MyUserManager()
 
     USERNAME_FIELD = 'email'

@@ -1,15 +1,18 @@
-import { Outlet } from "react-router-dom";
-import { Navbar } from "../components/Navbar";
-
-function AppLayout () {
+import Navbar from "@/components/Navbar"
+import Footer from "@/components/Footer";
+import { Outlet } from "react-router-dom"
+import FloatingBlobs from "@/components/FloatingBlobs";
+const AppLayout = () => {
     return (
-        <div>
+        <main>
+            <FloatingBlobs/>
             <Navbar/>
-            <main>
+            <div className="">
                 <Outlet/>
-            </main>
-        </div>
+            </div>
+            <Footer/>
+        </main>
     )
 }
 
-export default AppLayout
+export default AppLayout;

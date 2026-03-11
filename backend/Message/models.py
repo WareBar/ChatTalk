@@ -1,14 +1,31 @@
 from django.db import models
+from core.models import BaseModel
 from User.models import User
 from django.utils import timezone
 
-# Create your models here.
-class Conversation(models.Model):
+
+
+
+class Category(BaseModel):
+    name = models.CharField(
+        null=False, unique=True, blank=False, max_length=150
+    )
+    def __str__(self):
+        return f'{self.name}'
+
+
+
+class Conversation(BaseModel):
     class ConversationType(models.TextChoices):
         GROUP = 'group'
         PRIVATE = 'private'
     
     reference_code = models.CharField(max_length=20, unique=True, editable=False, default='tttt02000')
+    category = models.ForeignKey(
+        Category,
+        on_delete=models.CASCADE,
+        null=True   # temporary
+    )
     participants = models.ManyToManyField(User, related_name='conversations')
     conversation_type = models.CharField(
         max_length=20,
@@ -21,16 +38,18 @@ class Conversation(models.Model):
         null=True,
         help_text="Optional to group type conversation"
     )
-
-    created_at = models.DateTimeField(default=timezone.now)
+    description = models.TextField(
+        null=True, blank=True,
+        default=""
+    )
 
     def __str__(self):
-        return f'{self.id}'
+        return f'{self.name}'
     
     def save(self, *args, **kwargs):
         if not self.pk: #creating
             super().save(*args, **kwargs)
-            self.reference_code = f'CONVO-{timezone.now().year}-{str(self.pk).zfill(6)}'
+            self.reference_code = f'convo-{timezone.now().year}-{str(self.pk).zfill(6)}'
             return super().save(update_fields=['reference_code'])
         
         return super().save(*args, **kwargs)
@@ -40,29 +59,33 @@ class Conversation(models.Model):
 
 
 
-class Message(models.Model):
+class Message(BaseModel):
     conversation = models.ForeignKey(
         Conversation,
         on_delete=models.CASCADE,
         related_name='messages'
     )
-
-
-
     sender = models.ForeignKey(User, on_delete=models.CASCADE)
     content = models.TextField(null=False)
-    sent_at = models.DateTimeField(default=timezone.now)
+    reply_to = models.ForeignKey(
+        "self",
+        blank=True,
+        null=True,
+        on_delete=models.SET_NULL,
+        related_name="replies"
+    )
 
     def __str__(self):
         return f'{self.sender.first_name} {self.content[:30]}'
     
 
 
-class Notification(models.Model):
+
+
+class Notification(BaseModel):
     to = models.ForeignKey(User, on_delete=models.CASCADE, related_name='notifications')
     content = models.TextField()
     is_read = models.BooleanField(default=False)
-    created_at = models.DateTimeField(default=timezone.now)
 
     def __str__(self):
         return f'{self.to.first_name} {self.content[:10]}'

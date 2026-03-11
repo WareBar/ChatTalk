@@ -65,6 +65,9 @@ class UserAdmin(BaseUserAdmin):
             'fields': ('is_active', 'is_admin', 'is_superuser', 'groups', 'user_permissions'),
         }),
         ('Important dates', {'fields': ('last_login', 'date_joined')}),
+        ("Presence", {
+            "fields": ("last_seen","active_connections","is_online")
+        })
     )
 
     add_fieldsets = (

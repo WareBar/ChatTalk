@@ -1,372 +1,238 @@
-import React, { useState } from "react";
+import { Button } from "@/components/ui/button"
+import { Card, CardContent } from "@/components/ui/card"
 import {
-  Box,
-  Button,
-  Card,
-  CardContent,
-  TextField,
-  Typography,
-  InputAdornment,
-  IconButton,
-  CircularProgress,
-} from "@mui/material";
-import { Visibility, VisibilityOff } from "@mui/icons-material";
-import { UserPlus } from "lucide-react";
-import { motion } from "framer-motion";
-import { useAuth } from "../../context/AuthContext";
-import { useNavigate } from "react-router-dom";
-const Register = () => {
-  const [formData, setFormData] = useState({
-    username: "",
-    first_name: "",
-    last_name: "",
-    email: "",
-    password: "",
-    confirm_password: "",
-  });
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
-  const navigate = useNavigate()
-  const { register } = useAuth(); // assuming you have register in your AuthContext
+  Field,
+  FieldDescription,
+  FieldGroup,
+  FieldLabel,
+  FieldSeparator,
+} from "@/components/ui/field"
+import { Input } from "@/components/ui/input"
+import { useAuth } from "@/context/AuthContext"
+import { Loader2Icon } from "lucide-react"
+import { useState } from "react"
+import { useNavigate } from "react-router-dom"
+import { toast } from "sonner"
+import { GoogleLogin } from "@react-oauth/google";
+import { Label } from "@/components/ui/label"
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
-  };
+export default function SignupPage() {
+  const [username, setUsername] = useState("")
+  const [firstName, setFirstName] = useState("")
+  const [lastName, setLastName] = useState("")
+  const [email, setEmail] = useState("")
+  const [password, setPassword] = useState("")
+  const [confirmPassword, setConfirmPassword] = useState("")
+  const [isSigningUp, setIsSigningUp] = useState(false)
+  const {register, loginWithGoogle} = useAuth();
+  const navigate = useNavigate();
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError("");
+  const handleSubmit = async (e) => {
+    e.preventDefault()
+    setIsSigningUp(true);
 
-    if (formData.password !== formData.confirm_password) {
-      setError("Passwords do not match");
+    if (!email || !username || !firstName || !lastName || !password || !confirmPassword){
+      toast.error("Please fill in all required fields")
+      setIsSigningUp(false)
       return;
     }
 
-    setLoading(true);
-    try {
-      const response = await register(formData);
-      if (response.success) {
-        alert("Registration successful!");
-        navigate("/")
+    else if (password != confirmPassword){
+      toast.error("Password doesnt match")
+      setIsSigningUp(false)
+      return;
+    }
+
+    else if(password.length < 8){
+      toast.error("This password is too short, It must contain at least 8 characters")
+      setIsSigningUp(false);
+      return
+    }
+
+
+
+    try{
+      const result = await register({email, password, username, "first_name":firstName, "last_name":lastName});
+      if (result.success) {
+        toast.success("Registration successful! Redirecting to home...");
+        navigate("/login");
       } else {
-        alert("Something went wrong. Please try again.");
+        if (result.error && result.error.detail) {
+          toast.error(result.error.detail);
+        } else if (result.error && result.error.non_field_errors) {
+          toast.error(result.error.non_field_errors[0]);
+        } else if (result.error && result.error.email){
+          toast.error(result.error.email[0])
+        }
+        else {
+          toast.error("Registration failed. Please try again.");
+        }
       }
-    } catch {
-      setError("An error occurred during registration.");
-    } finally {
-      setLoading(false);
+    } catch(error){
+      console.error("Registration error:", error);
+      toast.error("An unexpected error occurred during registration.");
+    }
+    finally{
+      setIsSigningUp(false)
+    }
+  }
+
+  //Handle Google OAuth success
+  const handleGoogleSuccess = async (credentialResponse) => {
+    const token = credentialResponse.credential;
+    const result = await loginWithGoogle(token);
+
+    if (result.success) {
+      toast.success(`Welcome ${result.user?.username || "back"}!`);
+      navigate("/");
+    } else {
+      toast.error(result.error?.detail || "Google login failed.");
     }
   };
 
+  const handleGoogleError = () => {
+    toast.error("Google login was cancelled or failed.");
+  };
+
+
   return (
-    <Box
-      sx={{
-        minHeight: "100vh",
-        display: "flex",
-        justifyContent: "center",
-        alignItems: "center",
-        background: "linear-gradient(135deg, #a7f3d0, #ecfdf5, #ffffff)",
-        p: 2,
-      }}
-    >
-      <motion.div
-        initial={{ opacity: 0, y: 40 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.8, ease: "easeOut" }}
-      >
-        <Card
-          sx={{
-            width: 450,
-            p: 4,
-            borderRadius: 6,
-            boxShadow: "0 8px 30px rgba(0, 0, 0, 0.08)",
-            background: "rgba(255, 255, 255, 0.8)",
-            backdropFilter: "blur(16px)",
-            border: "1px solid rgba(209, 250, 229, 0.6)",
-          }}
-        >
-          <CardContent sx={{ p: 0 }}>
-            <Box textAlign="center" mb={4}>
-              <motion.div
-                whileHover={{ scale: 1.05 }}
-                transition={{ type: "spring", stiffness: 200 }}
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  width: 80,
-                  height: 80,
-                  background: "linear-gradient(135deg, #10b981, #059669)",
-                  borderRadius: "50%",
-                  marginBottom: 16,
-                  boxShadow: "0 4px 20px rgba(16, 185, 129, 0.4)",
-                }}
-              >
-                <UserPlus size={40} color="#fff" />
-              </motion.div>
-              <Typography
-                variant="h4"
-                fontWeight="bold"
-                color="text.primary"
-                sx={{ letterSpacing: "-0.5px" }}
-              >
-                Create Account
-              </Typography>
-              <Typography variant="body2" color="text.secondary">
-                Join and start your journey with us
-              </Typography>
-            </Box>
+    <div className="flex items-center justify-center h-screen">
+      <div className="w-5xl">
+          <div className="flex flex-col gap-6">
+            <Card className="overflow-hidden p-0">
+              <CardContent className="grid p-0 md:grid-cols-2">
+                <form className="p-6 md:p-8" onSubmit={handleSubmit}>
+                  <FieldGroup>
+                    <div className="flex flex-col items-center gap-2 text-center">
+                      <h1 className="text-2xl font-bold">Create your account</h1>
+                      <p className="text-muted-foreground text-sm text-balance">
+                        Enter your email below to create your account
+                      </p>
+                    </div>
+                    <Field>
+                      <FieldLabel htmlFor="email">Email</FieldLabel>
+                      <Input
+                        id="email"
+                        type="email"
+                        placeholder="m@example.com"
+                        required
+                        onChange={(e)=>setEmail(e.target.value)}
+                      />
+                      <FieldDescription>
+                        We&apos;ll use this to contact you. We will not share your
+                        email with anyone else.
+                      </FieldDescription>
+                    </Field>
 
-            <form onSubmit={handleSubmit}>
-              <Box display="flex" gap={1.5}>
-                <TextField
-                  label="First Name"
-                  name="first_name"
-                  value={formData.first_name}
-                  onChange={handleChange}
-                  variant="outlined"
-                  fullWidth
-                  margin="normal"
-                  required
-                  InputProps={{
-                    sx: {
-                      borderRadius: 3,
-                      "& .MuiOutlinedInput-notchedOutline": {
-                        borderColor: "#d1fae5",
-                      },
-                      "&:hover .MuiOutlinedInput-notchedOutline": {
-                        borderColor: "#10b981",
-                      },
-                      "&.Mui-focused .MuiOutlinedInput-notchedOutline": {
-                        borderColor: "#10b981",
-                      },
-                    },
-                  }}
-                />
-                <TextField
-                  label="Last Name"
-                  name="last_name"
-                  value={formData.last_name}
-                  onChange={handleChange}
-                  variant="outlined"
-                  fullWidth
-                  margin="normal"
-                  required
-                  InputProps={{
-                    sx: {
-                      borderRadius: 3,
-                      "& .MuiOutlinedInput-notchedOutline": {
-                        borderColor: "#d1fae5",
-                      },
-                      "&:hover .MuiOutlinedInput-notchedOutline": {
-                        borderColor: "#10b981",
-                      },
-                      "&.Mui-focused .MuiOutlinedInput-notchedOutline": {
-                        borderColor: "#10b981",
-                      },
-                    },
-                  }}
-                />
-              </Box>
+                    <Field>
+                      <div className="flex flex-col gap-3">
+                        <Label>Username</Label>
+                        <Input
+                        id="username"
+                        type="username"
+                        placeholder="John123"
+                        required
+                        onChange={(e)=>setUsername(e.target.value)}
+                        />
+                      </div>
 
-              <TextField
-                label="Username"
-                name="username"
-                value={formData.username}
-                onChange={handleChange}
-                variant="outlined"
-                fullWidth
-                margin="normal"
-                required
-                InputProps={{
-                  sx: {
-                    borderRadius: 3,
-                    "& .MuiOutlinedInput-notchedOutline": {
-                      borderColor: "#d1fae5",
-                    },
-                    "&:hover .MuiOutlinedInput-notchedOutline": {
-                      borderColor: "#10b981",
-                    },
-                    "&.Mui-focused .MuiOutlinedInput-notchedOutline": {
-                      borderColor: "#10b981",
-                    },
-                  },
-                }}
-              />
+                      <div className="flex flex-col gap-3">
+                        <Label>First name</Label>
+                        <Input
+                        id="first_name"
+                        type="text"
+                        placeholder="John"
+                        required
+                        onChange={(e)=>setFirstName(e.target.value)}
+                        />
+                      </div>
 
-              <TextField
-                label="Email"
-                name="email"
-                value={formData.email}
-                onChange={handleChange}
-                variant="outlined"
-                fullWidth
-                margin="normal"
-                required
-                InputProps={{
-                  sx: {
-                    borderRadius: 3,
-                    "& .MuiOutlinedInput-notchedOutline": {
-                      borderColor: "#d1fae5",
-                    },
-                    "&:hover .MuiOutlinedInput-notchedOutline": {
-                      borderColor: "#10b981",
-                    },
-                    "&.Mui-focused .MuiOutlinedInput-notchedOutline": {
-                      borderColor: "#10b981",
-                    },
-                  },
-                }}
-              />
 
-              <TextField
-                label="Password"
-                name="password"
-                type={showPassword ? "text" : "password"}
-                value={formData.password}
-                onChange={handleChange}
-                variant="outlined"
-                fullWidth
-                margin="normal"
-                required
-                InputProps={{
-                  sx: {
-                    borderRadius: 3,
-                    "& .MuiOutlinedInput-notchedOutline": {
-                      borderColor: "#d1fae5",
-                    },
-                    "&:hover .MuiOutlinedInput-notchedOutline": {
-                      borderColor: "#10b981",
-                    },
-                    "&.Mui-focused .MuiOutlinedInput-notchedOutline": {
-                      borderColor: "#10b981",
-                    },
-                  },
-                  endAdornment: (
-                    <InputAdornment position="end">
-                      <IconButton
-                        onClick={() => setShowPassword(!showPassword)}
-                        edge="end"
-                      >
-                        {showPassword ? <VisibilityOff /> : <Visibility />}
-                      </IconButton>
-                    </InputAdornment>
-                  ),
-                }}
-              />
+                      <div className="flex flex-col gap-3">
+                        <Label>Last name</Label>
+                        <Input
+                        id="last_name"
+                        type="text"
+                        placeholder="Doe"
+                        required
+                        onChange={(e)=>setLastName(e.target.value)}
+                        />
+                      </div>
+                    </Field>
+                    <Field>
+                      <Field className="grid grid-cols-2 gap-4">
+                        <Field>
+                          <FieldLabel htmlFor="password">Password</FieldLabel>
+                          <Input
+                          id="password" 
+                          type="password" 
+                          required
+                          onChange={(e)=>setPassword(e.target.value)}
+                          />
+                        </Field>
+                        <Field>
+                          <FieldLabel htmlFor="confirm-password">
+                            Confirm Password
+                          </FieldLabel>
+                          <Input 
+                          id="confirm-password" 
+                          type="password" required 
+                          onChange={(e)=>setConfirmPassword(e.target.value)}
+                          />
+                        </Field>
+                      </Field>
+                      <FieldDescription>
+                        Must be at least 8 characters long.
+                      </FieldDescription>
+                    </Field>
+                    <Field>
+                      {
+                        isSigningUp?
+                        <Button
+                        disabled
+                        >
+                        <Loader2Icon className="animate-spin w-5 h-5" />
+                        <span>Signing up..</span>
+                        </Button>
+                        :
+                        <Button type="submit">Create Account</Button>
+                      }
+                    </Field>
+                    <FieldSeparator className="*:data-[slot=field-separator-content]:bg-card">
+                      Or continue with
+                    </FieldSeparator>
+                  {/* Social buttons */}
+                  <Field className="flex justify-center">
+                    <GoogleLogin
+                      onSuccess={handleGoogleSuccess}
+                      onError={handleGoogleError}
+                      shape="circle"
+                      size="large"
+                      text="signup_with"
+                    />
+                  </Field>
+                    <FieldDescription className="text-center">
+                      Already have an account? <a href="#" onClick={()=>navigate("/login")}>Sign in</a>
+                    </FieldDescription>
+                  </FieldGroup>
+                </form>
+                <div className="bg-muted relative hidden md:block">
+                  <img
+                    src="https://media1.giphy.com/media/v1.Y2lkPTc5MGI3NjExd3pxZWZ3N3Rodm1kamltNDNpMW51a21qaWtxcHpzcHB6ZGViNHZjaiZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/1yld7nW3oQ2IyRubUm/giphy.gif"
+                    alt="Image"
+                    className="absolute inset-0 h-full w-full object-cover dark:brightness-[0.2] dark:grayscale"
+                  />
+                </div>
+              </CardContent>
+            </Card>
+            <FieldDescription className="px-6 text-center">
+              By clicking continue, you agree to our <a href="#">Terms of Service</a>{" "}
+              and <a href="#">Privacy Policy</a>.
+            </FieldDescription>
+          </div>
+      </div>
+    </div>
+  )
+}
 
-              <TextField
-                label="Confirm Password"
-                name="confirm_password"
-                type={showConfirmPassword ? "text" : "password"}
-                value={formData.confirm_password}
-                onChange={handleChange}
-                variant="outlined"
-                fullWidth
-                margin="normal"
-                required
-                InputProps={{
-                  sx: {
-                    borderRadius: 3,
-                    "& .MuiOutlinedInput-notchedOutline": {
-                      borderColor: "#d1fae5",
-                    },
-                    "&:hover .MuiOutlinedInput-notchedOutline": {
-                      borderColor: "#10b981",
-                    },
-                    "&.Mui-focused .MuiOutlinedInput-notchedOutline": {
-                      borderColor: "#10b981",
-                    },
-                  },
-                  endAdornment: (
-                    <InputAdornment position="end">
-                      <IconButton
-                        onClick={() =>
-                          setShowConfirmPassword(!showConfirmPassword)
-                        }
-                        edge="end"
-                      >
-                        {showConfirmPassword ? (
-                          <VisibilityOff />
-                        ) : (
-                          <Visibility />
-                        )}
-                      </IconButton>
-                    </InputAdornment>
-                  ),
-                }}
-              />
 
-              {error && (
-                <Typography
-                  color="error"
-                  variant="body2"
-                  mt={1}
-                  textAlign="center"
-                >
-                  {error}
-                </Typography>
-              )}
-
-              <Button
-                type="submit"
-                fullWidth
-                variant="contained"
-                sx={{
-                  mt: 3,
-                  borderRadius: 3,
-                  background:
-                    "linear-gradient(135deg, #10b981 0%, #059669 100%)",
-                  fontWeight: "bold",
-                  textTransform: "none",
-                  fontSize: "1rem",
-                  py: 1.3,
-                  boxShadow: "0 6px 18px rgba(16, 185, 129, 0.3)",
-                  transition: "all 0.3s ease",
-                  "&:hover": {
-                    background:
-                      "linear-gradient(135deg, #059669 0%, #047857 100%)",
-                    transform: "translateY(-2px)",
-                  },
-                }}
-                disabled={loading}
-              >
-                {loading ? (
-                  <CircularProgress size={26} color="inherit" />
-                ) : (
-                  "Register"
-                )}
-              </Button>
-
-              <Typography
-                variant="body2"
-                textAlign="center"
-                color="text.secondary"
-                mt={3}
-              >
-                Already have an account?{" "}
-                <Typography
-                  component="span"
-                  color="#10b981"
-                  sx={{
-                    fontWeight: 600,
-                    cursor: "pointer",
-                    "&:hover": { textDecoration: "underline" },
-                  }}
-                >
-                  <a
-                  onClick={()=>navigate('/login')}
-                  >Sign in</a>
-                </Typography>
-              </Typography>
-            </form>
-          </CardContent>
-        </Card>
-      </motion.div>
-    </Box>
-  );
-};
-
-export default Register;
