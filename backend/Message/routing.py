@@ -1,9 +1,8 @@
 from django.urls import re_path
-from Message.consumers import MessageConsumer, NotificationConsumer
+from Message.consumers import MessageConsumer
 
 websocket_urlpatterns = [
     re_path(r"^ws/conversations/(?P<reference_code>[\w\-]+)/?$", MessageConsumer.as_asgi()),
-    re_path(r"^ws/notifications/(?P<user_id>[\w\-]+)/?$", NotificationConsumer.as_asgi()),
 ]
 
 

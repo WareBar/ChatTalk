@@ -1,81 +1,55 @@
-from rest_framework import viewsets
-from Message.serializers import ConversationSerializer, MessageSerializer, NotificationSerializer
-from Message.models import Conversation, Message, Notification
+from rest_framework.viewsets import ModelViewSet
+from Message.serializers import ConversationSerializer, CategorySerializer,MessageSerializer, NotificationSerializer, ParticipantActionSerializer
+from Message.models import Conversation, Message, Notification, Category
 from django.core.exceptions import FieldError, ValidationError as DjangoValidationError # Import Django's ValidationErrors
-from rest_framework.permissions import AllowAny
+from rest_framework.permissions import AllowAny, IsAuthenticated
+from core.mixins import PermissionMixin, AdminOnlyMixin, DateFilterViewSetMixin, SearchMixin
+from django_filters.rest_framework import DjangoFilterBackend
+from rest_framework.decorators import action
+from rest_framework.response import Response
+from Message.mixins import ParticipantActionMixin
 
-class ConversationViewSet(viewsets.ModelViewSet):
-    queryset = Conversation.objects.all()
+
+
+class ConversationViewSet(PermissionMixin, ParticipantActionMixin, SearchMixin, DateFilterViewSetMixin, ModelViewSet):
+    queryset = Conversation.objects.select_related('category').prefetch_related('participants',"messages").all()
     serializer_class = ConversationSerializer
-    permission_classes = [AllowAny]
-
-    def get_queryset(self):
-        queryset = self.queryset
-        request_params = self.request.query_params.dict()
-
-        if not request_params:
-            pass
-        try:
-            # conversations = Conversation.objects.filter(**request_params)
-
-            # filter the params, exclude the name which will use particla icontains
-            filter_params = {
-                k: v for k, v in request_params.items()
-                if k!= 'name'
-            }
-            queryset = queryset.filter(**filter_params)
-            # handle partial name search
-            name = request_params.get('name')
-            if name:
-                queryset = queryset.filter(
-                    name__icontains=name
-                )
-        except FieldError:
-            raise DjangoValidationError({'error':'Invalid filter. No such fields'})
-        except DjangoValidationError as e:
-            raise DjangoValidationError({"error":str(e)})
-        
-        return queryset.order_by('-created_at')
+    filter_backends = [DjangoFilterBackend]
+    filterset_fields = ['category', 'name','participants']
+    search_fields = ["name"]
 
 
-class MessageViewSet(viewsets.ModelViewSet):
-    queryset = Message.objects.all()
+    @action(detail=True, methods=["post"], url_path="add-participants")
+    def add_participants(self, request, pk=None):
+        conversation = self.get_object()
+        added_users = self._perform_participant_action(request, conversation, action_type="add")
+        return Response({"added": added_users}, status=200)
+
+    @action(detail=True, methods=["post"], url_path="remove-participants")
+    def remove_participants(self, request, pk=None):
+        conversation = self.get_object()
+        removed_users = self._perform_participant_action(request, conversation, action_type="remove")
+        return Response({"removed": removed_users}, status=200)
+
+
+
+class MessageViewSet(PermissionMixin,ModelViewSet, DateFilterViewSetMixin):
+    queryset = Message.objects.select_related("sender","reply_to","reply_to__sender").all().order_by("-created_at")
     serializer_class = MessageSerializer
-
-    def get_queryset(self):
-        queryset = self.queryset
-        request_params = self.request.query_params.dict()
-        print(request_params)
-        if not request_params:
-            pass
-        try:
-            messages = Message.objects.filter(**request_params)
-        except FieldError:
-            raise DjangoValidationError({'error':'Invalid filter. No such fields'})
-        except DjangoValidationError as e:
-            raise DjangoValidationError({"error":str(e)})
-        
-        queryset = messages
-        return queryset.order_by('-sent_at')
+    filter_backends = [DjangoFilterBackend]
+    filterset_fields = ['conversation']
 
 
-class NotificationViewSet(viewsets.ModelViewSet):
+
+
+class NotificationViewSet(DateFilterViewSetMixin, ModelViewSet):
     queryset = Notification.objects.all()
     serializer_class = NotificationSerializer
+    permission_classes = [IsAuthenticated]
+
+class CategoryViewSet(PermissionMixin, DateFilterViewSetMixin, ModelViewSet):
+    queryset = Category.objects.all()
+    serializer_class = CategorySerializer
 
 
-    def get_queryset(self):
-        queryset = self.queryset
-        request_params = self.request.query_params.dict()
-        print(request_params)
-        if not request_params:
-            pass
-        try:
-            notifications = Notification.objects.filter(**request_params)
-        except FieldError:
-            raise DjangoValidationError({'error':'Invalid filter. No such fields'})
-        except DjangoValidationError as e:
-            raise DjangoValidationError({"error":str(e)})
-        
-        queryset = notifications
-        return queryset.order_by('-created_at')
+
