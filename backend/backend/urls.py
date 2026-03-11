@@ -16,16 +16,23 @@ Including another URLconf
 """
 from django.contrib import admin
 from django.urls import path, include
-from rest_framework_simplejwt.views import TokenRefreshView, TokenObtainPairView 
-
-from User.views import CreateUserView, UserProfileView
+from django.conf import settings
+from drf_spectacular.views import (
+    SpectacularAPIView,
+)
 
 urlpatterns = [
     path('admin/', admin.site.urls),
-    path('', include('Message.urls')),
-    path('auth/token/', TokenObtainPairView.as_view(), name="get_token"),
-    path('auth/token/refresh', TokenRefreshView.as_view(), name="refresh_token"),
-    path('auth/user/register/', CreateUserView.as_view(), name="register"),
-    path("auth/user/profile", UserProfileView.as_view(), name="profile"),
+    path("", include("User.urls")),
+    path("", include('Message.urls')),
+    # OpenAPI schema
+    path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
+    
 ]
 
+# Only include Silk URLs in DEBUG mode
+
+if settings.DEBUG:
+    urlpatterns += [
+        path('silk/', include('silk.urls', namespace='silk'))
+    ]
