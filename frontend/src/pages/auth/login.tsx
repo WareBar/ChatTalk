@@ -1,243 +1,167 @@
-import React, { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import {
-  Box,
-  Button,
-  Card,
-  CardContent,
-  TextField,
-  Typography,
-  CircularProgress,
-  InputAdornment,
-  IconButton,
-} from "@mui/material";
-import { Visibility, VisibilityOff } from "@mui/icons-material";
-import { MessageCircle } from "lucide-react";
-import { motion } from "framer-motion";
-import { useAuth } from "../../context/AuthContext";
+  Field,
+  FieldDescription,
+  FieldGroup,
+  FieldLabel,
+  FieldSeparator,
+} from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { useState } from "react";
+import { useAuth } from "@/context/AuthContext";
 import { useNavigate } from "react-router-dom";
+import { toast } from "sonner";
+import { Loader2Icon } from "lucide-react";
+import { GoogleLogin } from "@react-oauth/google";
 
-
-const Login = () => {
+export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
-  const navigate = useNavigate()
-  const { login } = useAuth();
+  const [isLogging, setIsLogging] = useState(false);
+  const { login, loginWithGoogle} = useAuth();
+  const navigate = useNavigate();
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e:React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    setError("");
-    setLoading(true);
+    setIsLogging(true);
 
-    try {
-      const response = await login(email, password);
-      if (response.success) {
-        alert("Login successful!");
-        navigate("/")
-      } else if (response.error?.non_field_errors) {
-        alert(response.error.non_field_errors[0]);
+    const result = await login(email, password);
+    if (result.success) {
+      toast.success("Login successful!");
+      navigate("/");
+    } else {
+      if (result.error.detail) {
+        toast.error(result.error.detail);
+      } else if (result.error.non_field_errors) {
+        toast.error(result.error.non_field_errors[0]);
       } else {
-        alert("Login failed. Please check your credentials.");
+        toast.error("Login failed. Please check your credentials.");
       }
-    } catch {
-      setError("Something went wrong. Please try again.");
-    } finally {
-      setLoading(false);
+      setIsLogging(false);
+    }
+
+    setIsLogging(false);
+  };
+
+  //Handle Google OAuth success
+  const handleGoogleSuccess = async (credentialResponse) => {
+    const token = credentialResponse.credential;
+    const result = await loginWithGoogle(token);
+
+    if (result.success) {
+      toast.success(`Welcome ${result.user?.username || "back"}!`);
+      navigate("/");
+    } else {
+      toast.error(result.error?.detail || "Google login failed.");
     }
   };
 
+  const handleGoogleError = () => {
+    toast.error("Google login was cancelled or failed.");
+  };
+
   return (
-    <Box
-      sx={{
-        minHeight: "100vh",
-        display: "flex",
-        justifyContent: "center",
-        alignItems: "center",
-        background: "linear-gradient(135deg, #a7f3d0, #ecfdf5, #ffffff)",
-        p: 2,
-      }}
-    >
-      <motion.div
-        initial={{ opacity: 0, y: 40 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.8, ease: "easeOut" }}
-      >
-        <Card
-          sx={{
-            width: 400,
-            p: 4,
-            borderRadius: 6,
-            boxShadow: "0 8px 30px rgba(0, 0, 0, 0.08)",
-            background: "rgba(255, 255, 255, 0.8)",
-            backdropFilter: "blur(16px)",
-            border: "1px solid rgba(209, 250, 229, 0.6)",
-          }}
-        >
-          <CardContent sx={{ p: 0 }}>
-            <Box textAlign="center" mb={4}>
-              <motion.div
-                whileHover={{ scale: 1.05 }}
-                transition={{ type: "spring", stiffness: 200 }}
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  width: 80,
-                  height: 80,
-                  background: "linear-gradient(135deg, #10b981, #059669)",
-                  borderRadius: "50%",
-                  marginBottom: 16,
-                  boxShadow: "0 4px 20px rgba(16, 185, 129, 0.4)",
-                }}
-              >
-                <MessageCircle size={40} color="#fff" />
-              </motion.div>
-              <Typography
-                variant="h4"
-                fontWeight="bold"
-                color="text.primary"
-                sx={{ letterSpacing: "-0.5px" }}
-              >
-                Welcome Back
-              </Typography>
-              <Typography variant="body2" color="text.secondary">
-                Sign in to continue chatting
-              </Typography>
-            </Box>
+    <div className="flex items-center justify-center h-screen">
+      <div className="w-5xl">
+        <div className="flex flex-col gap-6">
+          <Card className="overflow-hidden p-0">
+            <CardContent className="grid p-0 md:grid-cols-2">
+              <form className="p-6 md:p-8" onSubmit={handleSubmit}>
+                <FieldGroup>
+                  <div className="flex flex-col items-center gap-2 text-center">
+                    <h1 className="text-2xl font-bold">Welcome back</h1>
+                    <p className="text-muted-foreground text-balance">
+                      Login to your account
+                    </p>
+                  </div>
 
-            <form onSubmit={handleSubmit}>
-              <TextField
-                label="Email"
-                variant="outlined"
-                fullWidth
-                margin="normal"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-                InputProps={{
-                  sx: {
-                    borderRadius: 3,
-                    "& .MuiOutlinedInput-notchedOutline": {
-                      borderColor: "#d1fae5",
-                    },
-                    "&:hover .MuiOutlinedInput-notchedOutline": {
-                      borderColor: "#10b981",
-                    },
-                    "&.Mui-focused .MuiOutlinedInput-notchedOutline": {
-                      borderColor: "#10b981",
-                    },
-                  },
-                }}
-              />
-
-              <TextField
-                label="Password"
-                variant="outlined"
-                fullWidth
-                type={showPassword ? "text" : "password"}
-                margin="normal"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-                InputProps={{
-                  sx: {
-                    borderRadius: 3,
-                    "& .MuiOutlinedInput-notchedOutline": {
-                      borderColor: "#d1fae5",
-                    },
-                    "&:hover .MuiOutlinedInput-notchedOutline": {
-                      borderColor: "#10b981",
-                    },
-                    "&.Mui-focused .MuiOutlinedInput-notchedOutline": {
-                      borderColor: "#10b981",
-                    },
-                  },
-                  endAdornment: (
-                    <InputAdornment position="end">
-                      <IconButton
-                        onClick={() => setShowPassword(!showPassword)}
-                        edge="end"
+                  {/* Email + Password */}
+                  <Field>
+                    <FieldLabel htmlFor="email">Email</FieldLabel>
+                    <Input
+                      id="email"
+                      type="email"
+                      placeholder="m@example.com"
+                      required
+                      onChange={(e) => setEmail(e.target.value)}
+                    />
+                  </Field>
+                  <Field>
+                    <div className="flex items-center">
+                      <FieldLabel htmlFor="password">Password</FieldLabel>
+                      <a
+                        href="#"
+                        className="ml-auto text-sm underline-offset-2 hover:underline"
                       >
-                        {showPassword ? <VisibilityOff /> : <Visibility />}
-                      </IconButton>
-                    </InputAdornment>
-                  ),
-                }}
-              />
+                        Forgot your password?
+                      </a>
+                    </div>
+                    <Input
+                      id="password"
+                      type="password"
+                      required
+                      onChange={(e) => setPassword(e.target.value)}
+                    />
+                  </Field>
 
-              {error && (
-                <Typography
-                  color="error"
-                  variant="body2"
-                  mt={1}
-                  textAlign="center"
-                >
-                  {error}
-                </Typography>
-              )}
+                  {/* Login button */}
+                  <Field>
+                    {isLogging ? (
+                      <Button disabled>
+                        <Loader2Icon className="animate-spin w-5 h-5" />
+                        <span>Logging in..</span>
+                      </Button>
+                    ) : (
+                      <Button type="submit">Login</Button>
+                    )}
+                  </Field>
 
-              <Button
-                type="submit"
-                fullWidth
-                variant="contained"
-                sx={{
-                  mt: 3,
-                  borderRadius: 3,
-                  background:
-                    "linear-gradient(135deg, #10b981 0%, #059669 100%)",
-                  fontWeight: "bold",
-                  textTransform: "none",
-                  fontSize: "1rem",
-                  py: 1.3,
-                  boxShadow: "0 6px 18px rgba(16, 185, 129, 0.3)",
-                  transition: "all 0.3s ease",
-                  "&:hover": {
-                    background:
-                      "linear-gradient(135deg, #059669 0%, #047857 100%)",
-                    transform: "translateY(-2px)",
-                  },
-                }}
-                disabled={loading}
-              >
-                {loading ? (
-                  <CircularProgress size={26} color="inherit" />
-                ) : (
-                  "Sign In"
-                )}
-              </Button>
+                  {/* Separator */}
+                  <FieldSeparator className="*:data-[slot=field-separator-content]:bg-card">
+                    Or continue with
+                  </FieldSeparator>
 
-              <Typography
-                
-                variant="body2"
-                textAlign="center"
-                color="text.secondary"
-                mt={3}
-              >
-                Don’t have an account?{" "}
-                <Typography
-                  component="span"
-                  color="#10b981"
-                  sx={{
-                    fontWeight: 600,
-                    cursor: "pointer",
-                    "&:hover": { textDecoration: "underline" },
-                  }}
-                >
-                  <a
-                  onClick={()=>navigate('/register')}
+                  {/* Social buttons */}
+                  <Field className="flex justify-center">
+                    <GoogleLogin
+                      onSuccess={handleGoogleSuccess}
+                      onError={handleGoogleError}
+                      shape="circle"
+                      size="large"
+                      text="signin_with"
+                    />
+                  </Field>
+
+                  <FieldDescription
+                    className="text-center"
+                    onClick={() => navigate("/signup")}
                   >
-                    Sign up
-                  </a>
-                </Typography>
-              </Typography>
-            </form>
-          </CardContent>
-        </Card>
-      </motion.div>
-    </Box>
-  );
-};
+                    Don&apos;t have an account?{" "}
+                    <a href="#" className="text-primary underline">
+                      Sign up
+                    </a>
+                  </FieldDescription>
+                </FieldGroup>
+              </form>
 
-export default Login;
+              {/* Right-side image */}
+              <div className="bg-muted relative hidden md:block">
+                <img
+                  src="https://i.pinimg.com/originals/b2/2a/a2/b22aa22b2f3f55b6468361158d52e2e7.gif"
+                  alt="Image"
+                  className="absolute inset-0 h-full w-full object-cover dark:brightness-[0.2] dark:grayscale"
+                />
+              </div>
+            </CardContent>
+          </Card>
+
+          <FieldDescription className="px-6 text-center">
+            By clicking continue, you agree to our{" "}
+            <a href="#">Terms of Service</a> and <a href="#">Privacy Policy</a>.
+          </FieldDescription>
+        </div>
+      </div>
+    </div>
+  );
+}
