@@ -1,89 +1,67 @@
+import { Users } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Link } from "react-router-dom";
+import { useAuth } from "@/context/AuthContext";
+import { useConversation } from "@/hooks/useConversation";
 
-import { Users, MessageCircle } from 'lucide-react'
-import { Link } from 'react-router-dom'
-import { useAuth } from '../context/AuthContext'
-
-
-import api from '../utils/api'
 interface RoomCardProps {
-  id:string
-  name: string
-  participants: []
-  number_of_messages: string
-  reference_code:string
+  id: number;
+  name: string;
+  description: string;
+  participants: any[];
+  category: { name: string };
 }
-export function RoomCard({
-  id,
-  name,
-  participants,
-  number_of_messages,
-  reference_code
-}: RoomCardProps) {
 
-  // get the logged in user
-  const {user, isLoading} = useAuth()
-  console.log(id)
+const RoomCard = ({ id, name, description, participants, category }: RoomCardProps) => {
+  const { user } = useAuth();
+  const { addParticipants, isAddingParticipants } = useConversation();
 
 
-  const handleJoiningRoom = async (id) => {
-    try{
-      const response = await api.patch(`/conversation/${id}/`,{
-        "participant_ids": [user.id]
-      })
-      if (response.status === 200){
-        console.log(`${user.id} joined the room`)
-      }
+  const isAlreadyParticipant = participants.some(parti => parti.id === user?.id);
+
+  const handleJoin = async () => {
+    if (!user || isAlreadyParticipant) return; // prevent spamming since room card is rendered with map 
+    try {
+      await addParticipants({ conversationId: id, user_ids: [user.id] });
+    } catch (err) {
+      console.error(err);
     }
-    catch(error){
-      console.log(error)
-    }
-  }
+  };
 
   return (
-    <div className="bg-white rounded-xl shadow-md hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1 overflow-hidden">
-      <div className="bg-linear-to-r from-emerald-500 to-emerald-600 h-2"></div>
-
-      <div className="p-6">
-        <div className="flex items-start justify-between mb-3">
-          <h3 className="text-xl font-bold text-gray-900">{name}</h3>
+    <div className="glass-card hover-lift p-5 space-y-3">
+      <div className="flex items-start justify-between">
+        <h3 className="font-semibold text-foreground">{name}</h3>
+        <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-secondary text-secondary-foreground">
+          {category.name}
+        </span>
+      </div>
+      <p className="text-sm text-muted-foreground line-clamp-2">{description}</p>
+      <div className="flex items-center justify-between pt-1">
+        <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+          <Users className="w-3.5 h-3.5" />
+          <span>{participants.length} members</span>
         </div>
 
-
-        <div className="flex items-center justify-between mb-4 text-sm text-gray-500">
-          <div className="flex items-center space-x-1">
-            <Users className="w-4 h-4" />
-            <span>{participants.length} members</span>
-          </div>
-          <div className="flex items-center space-x-1">
-            <MessageCircle className="w-4 h-4" />
-            <span>{number_of_messages} messages</span>
-          </div>
-        </div>
-
-        {
-          isLoading?
-          <p>Loading...</p>
-          :
-          user?
-          participants.map(participant => participant.id).includes(user.id)?
-          <Link
-          to={`/conversation/${reference_code}/${name}`}
-          className="block w-full text-center px-4 py-3 bg-blue-500 text-white rounded-lg font-semibold hover:bg-emerald-600 transition-colors duration-300"
-          >
-            Enter Room
+        {isAlreadyParticipant ? (
+          <Link to="/chat">
+            <Button size="sm" className="btn-gradient rounded-xl border-0 text-xs h-8 px-4">
+              View
+            </Button>
           </Link>
-          :
-          <Link
-          to={`/conversation/${reference_code}/${name}`}
-          className="block w-full text-center px-4 py-3 bg-emerald-500 text-white rounded-lg font-semibold hover:bg-emerald-600 transition-colors duration-300"
-          onClick={()=>handleJoiningRoom(id)}
+        ) : (
+          <Button
+            size="sm"
+            className="btn-gradient rounded-xl border-0 text-xs h-8 px-4"
+            onClick={handleJoin}
+            disabled={isAddingParticipants}
           >
-            Join Room
-          </Link>
-          :''
-        }
-
+            {isAddingParticipants ? "Joining..." : "Join"}
+          </Button>
+        )}
       </div>
     </div>
-  )
-}
+  );
+};
+
+export default RoomCard;
