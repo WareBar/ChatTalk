@@ -1,7 +1,6 @@
 import axios from "axios";
-// import { typeconfig } from "process";
 
-const API_URL = 'http://127.0.0.1:8000';
+const API_URL = import.meta.env.VITE_BACKEND_URL;
 
 const api = axios.create({
   baseURL: API_URL,
@@ -18,48 +17,50 @@ api.interceptors.request.use(
     }
     return config;
   },
-  (error) => {
-    return Promise.reject(error);
-  }
+  (error) => Promise.reject(error)
 );
-
 
 api.interceptors.response.use(
   (response) => response,
   async (error) => {
     const originalRequest = error.config;
 
-    if (error.response.status === 401 && !originalRequest._retry) {
+    // Handle token refresh
+    if (error.response?.status === 401 && !originalRequest._retry) {
       originalRequest._retry = true;
 
       const refreshToken = localStorage.getItem("refreshToken");
-
       if (refreshToken) {
         try {
-          const response = await api.post("/auth/token/refresh/", {
-            refresh: refreshToken,
-          });
-
+          const response = await api.post("/auth/token/refresh/", { refresh: refreshToken });
           const newAccessToken = response.data.access;
           localStorage.setItem("accessToken", newAccessToken);
 
           originalRequest.headers["Authorization"] = `Bearer ${newAccessToken}`;
-
           return api(originalRequest);
         } catch (refreshError) {
           localStorage.removeItem("accessToken");
           localStorage.removeItem("refreshToken");
-          console.error("Refresh token failed:", refreshError);
-          return Promise.reject(error);
+          return Promise.reject(new Error("Session expired. Please login again."));
         }
       } else {
         localStorage.removeItem("accessToken");
         localStorage.removeItem("refreshToken");
-        console.error("No refresh token available");
-        return Promise.reject(error);
+        return Promise.reject(new Error("No refresh token available. Please login again."));
       }
     }
-    return Promise.reject(error);
+
+    // **DRY descriptive error messages**
+    if (!error.response) {
+      // Network or server is down
+      return Promise.reject(new Error("Network error: Unable to reach server"));
+    } else {
+      // Server responded with a status code
+      const status = error.response.status;
+      const statusText = error.response.statusText;
+      const message = error.response.data?.message;
+      return Promise.reject(new Error(message || `Server error: ${status} - ${statusText}`));
+    }
   }
 );
 
