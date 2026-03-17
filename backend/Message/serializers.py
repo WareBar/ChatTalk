@@ -10,12 +10,15 @@ class CategorySerializer(serializers.ModelSerializer):
         fields = '__all__'
 
 class ConversationSerializer(serializers.ModelSerializer):
+    category = serializers.PrimaryKeyRelatedField(
+        queryset=Category.objects.all()
+    )
     category = CategorySerializer(read_only=True)
     number_of_messages = serializers.SerializerMethodField()
     last_message = serializers.SerializerMethodField()
-    participants = UserSerializers(many=True)
+    participants = UserSerializers(many=True, required=False, read_only=True)
     # Writable version (for patch/post)
-    participant_ids = serializers.PrimaryKeyRelatedField(
+    participants_ids = serializers.PrimaryKeyRelatedField(
         many=True,
         queryset=User.objects.all(),
         write_only=True,
@@ -36,6 +39,17 @@ class ConversationSerializer(serializers.ModelSerializer):
     def get_last_message(self, obj) -> str:
         message = obj.messages.order_by("-created_at").only("content").first()
         return message.content if message else None
+
+
+    #Define the participant_ids field and remove it before creating the model since there no participant_ids field in the original model.
+    def create(self, validated_data):
+        participants = validated_data.pop("participants_ids", [])
+        conversation = Conversation.objects.create(**validated_data)
+
+        if participants:
+            conversation.participants.set(participants)
+
+        return conversation
 
 
 class ParticipantActionSerializer(serializers.Serializer):
@@ -69,6 +83,7 @@ class MessageSerializer(serializers.ModelSerializer):
         return {
             "id": obj.reply_to.id,
             "content": obj.reply_to.content,
+            "content_type":obj.reply_to.content_type,
             "sender": {
                 "id": obj.reply_to.sender.id,
                 "first_name": obj.reply_to.sender.first_name,
