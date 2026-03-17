@@ -13,9 +13,14 @@ const Hero = () => {
           className="w-3.5 h-3.5"
           src={appIcon} alt="" /> Now in public beta
         </div>
-        <h1 className="text-4xl sm:text-5xl md:text-6xl font-extrabold text-foreground leading-tight mb-6 opacity-0 animate-fade-in" style={{ animationDelay: "100ms" }}>
-          Chat, Connect &{" "}
-          <span className="text-primary">Grow Together</span>
+        <h1 className="text-5xl sm:text-6xl md:text-7xl font-extrabold text-foreground leading-[1.1] mb-6 opacity-0 animate-fade-in tracking-tight" style={{ animationDelay: "100ms" }}>
+          Where Conversations{" "}
+          <span className="relative">
+            <span className="text-primary">Come Alive</span>
+            <svg className="absolute -bottom-2 left-0 w-full" viewBox="0 0 300 12" fill="none">
+              <path d="M2 8C50 2 100 2 150 6C200 10 250 4 298 8" stroke="hsl(142 71% 45%)" strokeWidth="3" strokeLinecap="round" className="opacity-40" />
+            </svg>
+          </span>
         </h1>
         <p className="text-lg text-muted-foreground max-w-xl mx-auto mb-8 opacity-0 animate-fade-in" style={{ animationDelay: "200ms" }}>
           A fresh, modern messaging platform where communities thrive. Discover rooms, meet people, and enjoy conversations in a beautifully designed space.
