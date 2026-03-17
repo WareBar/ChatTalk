@@ -33,7 +33,7 @@ const RoomCard = ({ id, name, description, participants, category }: RoomCardPro
       <div className="flex items-start justify-between">
         <h3 className="font-semibold text-foreground">{name}</h3>
         <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-secondary text-secondary-foreground">
-          {category.name}
+          {category?.name}
         </span>
       </div>
       <p className="text-sm text-muted-foreground line-clamp-2">{description}</p>
