@@ -16,12 +16,15 @@ export interface ApiResponse<T> {
 export interface ChatReply {
   id: number
   content: string
-  sender: UserProps
+  sender: UserProps,
+  first_name:string,
+  last_name:string
 }
 
 export interface ChatMessage {
   id: number
-  content: string
+  content: string,
+  content_type:string,
   sender: UserProps
   created_at: string
   conversation: string | number
