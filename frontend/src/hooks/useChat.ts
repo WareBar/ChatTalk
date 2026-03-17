@@ -67,9 +67,9 @@ export function useChat(referenceCode?: string) {
     };
   }, [referenceCode]);
 
-  const sendData = (content: string, reply_to=undefined) => {
+  const sendData = (content: string, content_type:string,reply_to=undefined) => {
     if (!wsRef.current || wsRef.current.readyState !== WebSocket.OPEN) return;
-    wsRef.current.send(JSON.stringify({ type: "message.send", content, reply_to }));
+    wsRef.current.send(JSON.stringify({ type: "message.send", content, content_type,reply_to }));
   };
 
   return { data, sendData };
