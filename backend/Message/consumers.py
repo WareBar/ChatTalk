@@ -58,6 +58,7 @@ class MessageConsumer(AsyncJsonWebsocketConsumer):
             msg_type = content.get('type')
             if msg_type == 'message.send':
                 text = content.get('content', "").strip()
+                text_content = content.get('content_type', "").strip()
                 reply_to_id = content.get("reply_to")
                 reply_to_id = int(reply_to_id) if reply_to_id else None
                 
@@ -69,6 +70,7 @@ class MessageConsumer(AsyncJsonWebsocketConsumer):
                     self.reference_code,
                     self.user,
                     text,
+                    text_content,
                     reply_to_id
                 )
 
@@ -97,7 +99,7 @@ class MessageConsumer(AsyncJsonWebsocketConsumer):
 
     # DB helpers
     @database_sync_to_async
-    def create_message(self, reference_code, user, text, reply_to_id):
+    def create_message(self, reference_code, user, text,text_content,reply_to_id):
         from django.apps import apps
         Message = apps.get_model('Message', 'Message')
         Conversation = apps.get_model('Message', 'Conversation')
@@ -108,6 +110,7 @@ class MessageConsumer(AsyncJsonWebsocketConsumer):
             conversation=conv,
             sender=user,
             content=text,
+            content_type=text_content,
             reply_to_id=reply_to_id,
             created_at=timezone.now()
         )
@@ -121,6 +124,7 @@ class MessageConsumer(AsyncJsonWebsocketConsumer):
         return {
             "id": msg.id,
             "content": msg.content,
+            "content_type":msg.content_type,
             "created_at": msg.created_at.isoformat(),
             "sender": {
                 "id": msg.sender.id,
@@ -132,6 +136,7 @@ class MessageConsumer(AsyncJsonWebsocketConsumer):
             "reply_to": {
                 "id": msg.reply_to.id,
                 "content": msg.reply_to.content,
+                "content_type":msg.content_type,
                 "sender": {
                     "id": msg.reply_to.sender.id,
                     "first_name": msg.reply_to.sender.first_name,
