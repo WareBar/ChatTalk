@@ -21,17 +21,6 @@ class Conversation(BaseModel):
         PRIVATE = 'private'
     
     reference_code = models.CharField(max_length=20, unique=True, editable=False, default='tttt02000')
-    category = models.ForeignKey(
-        Category,
-        on_delete=models.CASCADE,
-        null=True   # temporary
-    )
-    participants = models.ManyToManyField(User, related_name='conversations')
-    conversation_type = models.CharField(
-        max_length=20,
-        choices=ConversationType.choices,
-        default=ConversationType.PRIVATE)
-    
     name = models.CharField(
         max_length=100,
         blank=True,
@@ -42,7 +31,18 @@ class Conversation(BaseModel):
         null=True, blank=True,
         default=""
     )
-
+    conversation_type = models.CharField(
+        max_length=20,
+        choices=ConversationType.choices,
+        default=ConversationType.PRIVATE)
+    participants = models.ManyToManyField(User, related_name='conversations')
+    creator = models.ForeignKey(User, on_delete=models.DO_NOTHING,null=False, blank=False, related_name="creator", default=1)
+    category = models.ForeignKey(
+        Category,
+        on_delete=models.CASCADE,
+        null=True   # temporary
+    )
+    
     def __str__(self):
         return f'{self.name}'
     
@@ -60,6 +60,11 @@ class Conversation(BaseModel):
 
 
 class Message(BaseModel):
+    class ContentType(models.TextChoices):
+        TEXT = "text"
+        IMAGE = "image"
+        VIDEO = "video"
+
     conversation = models.ForeignKey(
         Conversation,
         on_delete=models.CASCADE,
@@ -67,6 +72,11 @@ class Message(BaseModel):
     )
     sender = models.ForeignKey(User, on_delete=models.CASCADE)
     content = models.TextField(null=False)
+    content_type = models.CharField(
+        max_length=50,
+        default=ContentType.TEXT, 
+        choices=ContentType.choices
+        )
     reply_to = models.ForeignKey(
         "self",
         blank=True,

@@ -27,6 +27,8 @@ class ConversationViewSet(PermissionMixin, ParticipantActionMixin, SearchMixin, 
 
     @action(detail=True, methods=["post"], url_path="remove-participants")
     def remove_participants(self, request, pk=None):
+        user_requesting_action = request.user
+        
         conversation = self.get_object()
         removed_users = self._perform_participant_action(request, conversation, action_type="remove")
         return Response({"removed": removed_users}, status=200)
@@ -50,6 +52,7 @@ class NotificationViewSet(DateFilterViewSetMixin, ModelViewSet):
 class CategoryViewSet(PermissionMixin, DateFilterViewSetMixin, ModelViewSet):
     queryset = Category.objects.all()
     serializer_class = CategorySerializer
+    pagination_class = None
 
 
 
