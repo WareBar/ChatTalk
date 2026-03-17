@@ -6,8 +6,11 @@ import { toast } from "sonner";
 
 type ConversationPayload = {
     id?:number
+    category?:number,
+    creator?:number
     reference_code?:string
-    participants?:string,
+    participants?:number[]
+    participants_ids?:number[],
     conversation_type?:"group" | "private"
     name?:string
     description?:string
@@ -76,7 +79,7 @@ export function useConversation(conversationID?: number, onSuccessCallback?: () 
             },
 
             onError: async (error: unknown, variables?: ConversationPayload) => {
-            toast.error(`Failed to ${variables?.id ? "update" : "create"} project: ${'HAHAHAH'}`)
+            toast.error(`Failed to ${variables?.id ? "update" : "create"} conversation: ${variables?.name}`)
             console.error(error)
             }
       })
