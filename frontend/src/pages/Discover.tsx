@@ -59,9 +59,6 @@ const Discover = () => {
   const [categoryList, conversationList] = results;
 
 
-
-
-
   return (
     <div className="min-h-screen relative">
       <FloatingBlobs />
@@ -102,7 +99,7 @@ const Discover = () => {
                 {
                   categoryList && <>
                   {
-                    categoryList.data?.results.map((ctgry, idx)=>{
+                    categoryList.data?.map((ctgry, idx)=>{
                       return (
                       <Button
                       key={idx}
