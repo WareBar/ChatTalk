@@ -25,17 +25,17 @@ class UserViewset(ModelViewSet):
         elif self.action in ['retrieve','update','partial_update','destroy']:
             permission_classes = [IsAuthenticated]
         elif self.action in ['list']:
-            permission_classes = [IsAdminUser]
+            permission_classes = [AllowAny]
         else:
             permission_classes = [IsAuthenticated]
         return [permission() for permission in permission_classes]
     
-    def get_queryset(self):
-        # Non-admins can only see their own profile
-        user = self.request.user
-        if user.is_staff:
-            return User.objects.all()
-        return User.objects.filter(id=user.id)
+    # def get_queryset(self):
+    #     # Non-admins can only see their own profile
+    #     user = self.request.user
+    #     if user.is_staff:
+    #         return User.objects.all()
+    #     return User.objects.filter(id=user.id)
     
     @action(detail=False, methods=["get"], permission_classes=[IsAuthenticated])
     def me(self, request):
