@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Search, Settings, Smile, Paperclip, Send,SearchX, Users, Image, LogOut, Menu, X, Hash, Loader2, Reply } from "lucide-react";
+import { Search, Settings, Smile, Paperclip, Plus,Send,SearchX, UserRoundPlus, UserRoundMinus,Image, LogOut, Menu, X, Hash, Loader2, Reply } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import FloatingBlobs from "@/components/FloatingBlobs";
@@ -7,18 +7,19 @@ import api from "@/utils/api";
 import { useInfiniteQuery, useQuery,useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/context/AuthContext";
 import QueryWrapper from "@/components/QueryWrapper";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { relativeTime } from "@/utils/time_utils";
 import type { ConversationProps, MessageProps, ChatMessage,ApiResponse, UserProps } from "@/types/models";
 import { useChat } from "@/hooks/useChat";
-import { useUserPresence } from "@/hooks/usePresence";
 import { useConversation } from "@/hooks/useConversation";
 import { useInView } from "react-intersection-observer";
 import EmojiPicker from 'emoji-picker-react';
 import {IconGif} from "@tabler/icons-react"
-
-
-
+import { CreateConversationDialog } from "@/components/CreateConversation";
+import { AddMembers } from "@/components/AddMembers";
+import { RemoveMembers } from "@/components/RemoveMembers";
+import { MemberItem } from "@/components/MemberItem";
+import { MediaPreview, MessageItem } from "@/components/MessageItem";
+import GifPicker from "@/components/GifPicker";
+import { getTypeFromUrl, parseMessage } from "@/utils/media";
 
 interface ConversationList {
   sidebarOpen:boolean
@@ -30,7 +31,6 @@ interface ConversationList {
   setSearch:(arg0:string)=>void;
   search:string
 }
-
 
 interface MessageContainer {
   selectedConversation: ConversationProps
@@ -45,10 +45,6 @@ interface MessageContainer {
 interface ConversationSettings {
   selectedConversation: ConversationProps
   participants:UserProps[]
-}
-
-interface MemberItemProps {
-  participant:UserProps
 }
 
 
@@ -66,7 +62,6 @@ interface MergeMessagesProps {
     avatar:string
   }
 }
-
 
 
 const Chat = () => {
@@ -191,7 +186,7 @@ const ConversationList = ({
   setSearch, search
 
 }:ConversationList) => {
-
+  const [showCreateConvoDialog, setShowCreateConvoDialog] = useState(false)
 
   return (
         <aside className={`
@@ -201,6 +196,21 @@ const ConversationList = ({
           flex flex-col
         `}>
           <div className="p-4 border-b border-border/40">
+            <div className="flex items-center justify-between my-1">
+              <p className="font-semibold">Conversations</p>
+              <Button
+              onClick={()=>setShowCreateConvoDialog(true)}
+              className="btn-gradient rounded-full h-7 w-7"
+              >
+                <Plus/>
+              </Button>
+            </div>
+
+            <CreateConversationDialog
+            open={showCreateConvoDialog}
+            onOpenChange={setShowCreateConvoDialog}
+            />
+
             <div className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
               <Input 
@@ -280,7 +290,7 @@ const MessagesContainer = ({
   const [selectedMessageToReplyTo, setSelectedMessageToReplyTo] = useState<MessageProps | undefined>()
   const [allMessages, setAllMessages] = useState<MergeMessagesProps[]>([]);
   const [showEmojiPicker, setShowEmojiPicker] = useState(false)
-  
+  const [showGifPicker, setShowGifPicker] = useState(false)
 
   const containerRef = useRef<HTMLDivElement | null>(null);
 
@@ -296,16 +306,29 @@ const MessagesContainer = ({
   const handleSend = () => {
     if (!text.trim()) return;
 
-    if (selectedMessageToReplyTo){
-      sendData(text, selectedMessageToReplyTo.id);
-    }
-    else{
-      sendData(text)
-    }
-    setText("");
-    setSelectedMessageToReplyTo(undefined) //TO CLOSE THE or hide the reply indicator after sending
-  };
+    const { text: cleanText, urls } = parseMessage(text);
 
+    if (cleanText) {
+      if (selectedMessageToReplyTo) {
+        sendData(cleanText, "text", selectedMessageToReplyTo.id);
+      } else {
+        sendData(cleanText, "text");
+      }
+    }
+
+    urls.forEach((url) => {
+      const content_type = getTypeFromUrl(url);
+      const content = url
+      if (selectedMessageToReplyTo) {
+        sendData(content, content_type, selectedMessageToReplyTo.id);
+      } else {
+        sendData(content, content_type);
+      }
+    });
+
+    setText("");
+    setSelectedMessageToReplyTo(undefined);
+  };
   // Combine API messages + live messages for the current room
   useEffect(() => {
     if (!data) return;
@@ -315,6 +338,7 @@ const MessagesContainer = ({
     const apiMessages = flattenedMessages.map(msg => ({
       id: msg.id,
       content: msg.content,
+      content_type:msg.content_type,
       sender: msg.sender,
       created_at: msg.created_at,
       conversation: selectedConversation?.reference_code,
@@ -322,6 +346,7 @@ const MessagesContainer = ({
         ? {
             id: msg.reply_to.id,
             content: msg.reply_to.content,
+            content_type:msg.content_type,
             first_name: msg.reply_to.sender?.first_name,
             last_name: msg.reply_to.sender?.last_name,
             avatar: msg.reply_to.sender?.avatar,
@@ -334,6 +359,7 @@ const MessagesContainer = ({
       .map(msg => ({
         id: msg.id,
         content: msg.content,
+      content_type:msg.content_type,
         sender: msg.sender,
         created_at: msg.created_at,
         conversation: msg.conversation,
@@ -341,6 +367,7 @@ const MessagesContainer = ({
           ? {
               id: msg.reply_to.id,
               content: msg.reply_to.content,
+              content_type:msg.content_type,
               first_name: msg.reply_to.sender?.first_name,
               last_name: msg.reply_to.sender?.last_name,
               avatar: msg.reply_to.sender?.avatar,
@@ -431,6 +458,17 @@ const MessagesContainer = ({
           />
         </div>
       )}
+
+      {
+        showGifPicker && (
+          <div className="absolute z-1000 bottom-20 right-5 bg-white">
+            <GifPicker onSelect={(url)=>{
+              setText(prev => prev + url)
+              setShowGifPicker(false)
+            }}/>
+          </div>
+        )
+      }
       <div className="">
         {
           selectedMessageToReplyTo && (
@@ -451,6 +489,9 @@ const MessagesContainer = ({
             </div>
           )
         }
+
+        <MediaPreview text={text}/>
+
         <div className="p-4 border-t border-border/40 bg-card/50 backdrop-blur-lg flex items-center gap-2">
           <Button variant="ghost" size="icon" className="w-9 h-9 rounded-xl shrink-0"><Paperclip className="w-4 h-4" /></Button>
           <Input
@@ -463,7 +504,7 @@ const MessagesContainer = ({
           onClick={()=>setShowEmojiPicker(!showEmojiPicker)}
           ><Smile className="w-4 h-4" /></Button>
           <Button variant="ghost" size="icon" className="w-9 h-9 rounded-xl shrink-0"
-          
+          onClick={()=>setShowGifPicker(!showGifPicker)}
           ><IconGif className="w-4 h-4" /></Button>
           <Button size="icon" className="w-9 h-9 rounded-xl btn-gradient border-0 shrink-0" onClick={handleSend}>
             <Send className="w-4 h-4" />
@@ -482,6 +523,10 @@ const ConversationSettings = ({
 
   const {user} = useAuth();
   const {removeParticipants, isRemovingParticipants} = useConversation();
+  const [showAddMemberDialog, setShowAddMemberDialog] = useState(false)
+  const [showRemoveMemberDialog, setShowRemoveMemberDialog] = useState(false)
+  console.log(selectedConversation)
+
 
   const handleLeaving = async () => {
     if (!user) return;
@@ -521,6 +566,22 @@ const ConversationSettings = ({
         </div>
 
         <div className="space-y-3">
+          <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Settings</h4>
+          <div className="">
+            <Button 
+            onClick={()=>setShowAddMemberDialog(true)}
+            variant={'ghost'} className="w-full justify-start font-light"><span><UserRoundPlus/></span><span>Add members</span></Button>
+          {
+            selectedConversation.creator === user.id && (
+              <Button 
+              onClick={()=>setShowRemoveMemberDialog(true)}
+              variant={'ghost'} className="w-full justify-start text-red-500 font-light"><span><UserRoundMinus/></span><span>Remove members</span></Button>
+            )
+          }
+          </div>
+        </div>
+
+        <div className="space-y-3">
           <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Shared Media</h4>
           <div className="grid grid-cols-3 gap-2">
             {[1, 2, 3].map((i) => (
@@ -542,123 +603,22 @@ const ConversationSettings = ({
           <LogOut className="w-4 h-4 mr-2" /> {isRemovingParticipants? "Leaving": "Leave"}
         </Button>
       </div>
+
+      <AddMembers
+      conversationID={selectedConversation.id}
+      open={showAddMemberDialog}
+      onOpenChange={setShowAddMemberDialog}
+      participants={participants}
+      />
+
+      <RemoveMembers
+      conversationID={selectedConversation.id}
+      open={showRemoveMemberDialog}
+      onOpenChange={setShowRemoveMemberDialog}
+      participants={participants}
+      />
     </aside>
   )
 }
-
-
-function MessageItem({ msg, user, setSelectedMessageToReplyTo }) {
-  const isOwnMessage = msg.sender.id === user?.id;
-
-  return (
-    <div
-      key={msg.id}
-      className={`flex items-start gap-1 ${
-        isOwnMessage ? "self-end flex-row-reverse" : "flex-row"
-      }`}
-    >
-      <Avatar className="text-xs font-semibold text-secondary-foreground">
-        <AvatarImage className="object-cover" src={msg.sender.avatar} />
-        <AvatarFallback className="bg-primary/10">
-          {msg.sender.first_name[0]}
-        </AvatarFallback>
-      </Avatar>
-
-      <div className={`cursor-pointer flex flex-col max-w-[70%] w-fit ${isOwnMessage? "items-end":"items-start"}`}>
-        {msg.reply_to && (
-          <div className="w-fit max-w-2xl translate-y-3">
-            <p className="flex flex-row gap-1 text-muted-foreground text-sm">
-              <span>
-                <Reply size={20} />
-              </span>
-              <span>
-                {isOwnMessage
-                  ? `You replied to ${msg.reply_to?.first_name}`
-                  : `${msg.sender.first_name} replied to ${
-                      isOwnMessage
-                        ? `${msg.reply_to?.first_name}`
-                        : "You"
-                    }`}
-              </span>
-            </p>
-            <div className="border rounded-md w-full bg-gray-400/30 text-gray-600 p-2">
-              <p className="line-clamp-2 text-wrap">{msg.reply_to?.content}</p>
-            </div>
-          </div>
-        )}
-
-        <div className={`flex items-center gap-2 group ${isOwnMessage? 'flex-row':'flex-row-reverse'}`}>
-          <Reply
-            onClick={() => setSelectedMessageToReplyTo(msg)}
-            className="invisible group-hover:visible cursor-pointer"
-          />
-          <div
-            className={`w-fit z-100 relative ${
-              isOwnMessage ? "chat-bubble-sent" : "chat-bubble-received"
-            }`}
-          >
-            {!isOwnMessage && (
-              <p className="text-xs font-semibold mb-1 text-primary">
-                {msg.sender.first_name} {msg.sender.last_name}
-              </p>
-            )}
-            <p className="text-sm text-wrap">{msg.content}</p>
-            <p
-              className={`text-[10px] mt-1 ${
-                isOwnMessage
-                  ? "text-primary-foreground/70"
-                  : "text-muted-foreground"
-              }`}
-            >
-              {relativeTime(msg.created_at)}
-            </p>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-
-function MemberItem({ participant }:MemberItemProps) {
-  const { data: presence } = useUserPresence(participant.id)
-  const isOnline =
-    presence?.is_online ?? participant.is_online
-
-  const lastSeen =
-    presence?.last_seen ?? participant.last_seen
-
-  return (
-    <div className="flex items-center gap-2.5">
-      <div className="relative">
-        <div className="w-8 h-8 rounded-full bg-secondary flex items-center justify-center text-xs font-semibold text-secondary-foreground">
-          {participant.first_name[0]}
-        </div>
-
-        <span
-          className={`absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full border-2 border-card ${
-            isOnline ? "bg-green-500" : "bg-muted-foreground/30"
-          }`}
-        />
-      </div>
-
-      <div>
-        <p className="text-sm text-foreground">
-          {participant.first_name} {participant.last_name}
-        </p>
-        <p className="text-xs text-muted-foreground capitalize">
-          {isOnline
-            ? "Online"
-            : lastSeen
-            ? `Last seen ${relativeTime(lastSeen)}`
-            : "Offline"}
-        </p>
-      </div>
-    </div>
-  )
-}
-
-
-
 
 export default Chat;
