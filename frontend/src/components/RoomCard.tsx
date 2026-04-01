@@ -1,9 +1,9 @@
 import { Button } from "@/components/ui/button";
-import { Link } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 import { useConversation } from "@/hooks/useConversation";
 import { Image } from "./ui/image";
 import { Users } from "lucide-react";
+import { toast } from "sonner";
 
 
 
@@ -23,7 +23,9 @@ const RoomCard = ({ id, name, description, participants, category }: RoomCardPro
   const isAlreadyParticipant = participants.some(parti => parti.id === user?.id);
 
   const handleJoin = async () => {
-    if (!user || isAlreadyParticipant) return; // prevent spamming since room card is rendered with map 
+    // if (!user || isAlreadyParticipant) return; // prevent spamming since room card is rendered with map 
+    if (!user) return toast.error('Please login first to join a room/conversation')
+    if (isAlreadyParticipant) return toast.error("You are already a member of this room/conversation")
     try {
       await addParticipants({ conversationId: id, user_ids: [user.id] });
     } catch (err) {
