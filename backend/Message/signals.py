@@ -21,15 +21,6 @@ def send_new_message_notification(sender, instance, created,**kwargs):
     conversation = instance.conversation
     sender_user = instance.sender
     participants = conversation.participants.exclude(id=sender_user.id)
-    print(f'''
-    
-    
-    SENDER: {sender_user}
-    CONVO_NAME: {conversation.name}
-    CONVO PARTICIAPNTS: {participants}
-    
-
-''')
     print(conversation.participants.all())
 
 
