@@ -6,7 +6,6 @@ from rest_framework.exceptions import ValidationError
 
 class DateFilterViewSetMixin:
     date_field = "created_at"
-    print('DATE FILTER MIXIN USED --------------')
     def filter_queryset(self, qs):
         # First, let other backends filter (status, is_featured, etc.)
         qs = super().filter_queryset(qs)
