@@ -47,7 +47,7 @@ export function MessageItem({ msg, user, setSelectedMessageToReplyTo }:MessageIt
                     }`}
               </span>
             </p>
-            <div className="border rounded-md w-full bg-gray-400/30 text-gray-600 p-2 w-20 h-20">
+            <div className="border rounded-md w-full bg-gray-400/30 text-gray-600 p-2 w-20 h-20 line-clamp-1">
               {/* <p className="line-clamp-2 text-wrap">{msg.reply_to?.content}</p> */}
               {
                 renderMessage(msg.reply_to)
@@ -99,7 +99,7 @@ export function MessageItem({ msg, user, setSelectedMessageToReplyTo }:MessageIt
 const renderMessage = (msg:ChatMessage) => {
   switch (msg.content_type) {
     case "text":
-      return <p className="text-sm text-wrap">{msg.content}</p>;
+      return <p className="text-sm text-wrap line">{msg.content}</p>;
 
     case "image":
       return <img className="rounded-md w-full h-full object-cover" src={msg.content} alt="" />;

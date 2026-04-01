@@ -1,4 +1,3 @@
-import { MessageCircleCode } from "lucide-react"
 import appIcon from "@/assets/icon-2.svg"
 
 

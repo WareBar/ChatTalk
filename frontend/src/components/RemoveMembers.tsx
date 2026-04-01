@@ -35,8 +35,6 @@ export const RemoveMembers = ({open, onOpenChange, conversationID, participants}
     const [search, setSearch] = useState("");
     const {removeParticipants, isRemovingParticipants} = useConversation()
 
-
- 
     const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
         e.preventDefault()
         if (usersIDToRemove.length < 1) return toast.error('Please select a user to add first')

@@ -27,7 +27,7 @@ export function useConversation(conversationID?: number, onSuccessCallback?: () 
 
 
     // fetch functionality
-    const fetchConversation = async (id: number) => {
+    const fetchConversation = async () => {
         const response = await api.get("api/conversation")
         return response.data
     }
@@ -36,7 +36,7 @@ export function useConversation(conversationID?: number, onSuccessCallback?: () 
     // fetch the conversation if id is provided
     const { data, isLoading: isFetching } = useQuery({
         queryKey: conversationID ? ["conversation-information", conversationID] : ["conversation-information-temp"],
-        queryFn: () => fetchConversation(conversationID!),
+        queryFn: () => fetchConversation(),
         enabled: !!conversationID,
     })
 
@@ -69,7 +69,7 @@ export function useConversation(conversationID?: number, onSuccessCallback?: () 
                 }
             },
 
-            onSuccess: (data, variables) => {
+            onSuccess: (variables) => {
                 if (variables.id){
                     queryClient.invalidateQueries({ queryKey: ["conversation-information", variables.id] })
                 }

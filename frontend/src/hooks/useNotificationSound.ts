@@ -13,7 +13,7 @@ export const useNotificationSound = () => {
       case "sent":
         soundSrc = sound_sent;
         break;
-      case "receive":
+      case "receive":   
       default:
         soundSrc = sound_receive;
     }

@@ -65,7 +65,7 @@ export function useChat(referenceCode?: string) {
       wsRef.current = null;
       setData([]); // clear messages when switching rooms
     };
-  }, [referenceCode]);
+  }, [referenceCode, playNotification]);
 
   const sendData = (content: string, content_type:string,reply_to=undefined) => {
     if (!wsRef.current || wsRef.current.readyState !== WebSocket.OPEN) return;
