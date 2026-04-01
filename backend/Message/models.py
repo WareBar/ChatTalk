@@ -16,10 +16,7 @@ class Category(BaseModel):
 
 
 class Conversation(BaseModel):
-    class ConversationType(models.TextChoices):
-        GROUP = 'group'
-        PRIVATE = 'private'
-    
+
     reference_code = models.CharField(max_length=20, unique=True, editable=False, default='tttt02000')
     name = models.CharField(
         max_length=100,
@@ -31,10 +28,6 @@ class Conversation(BaseModel):
         null=True, blank=True,
         default=""
     )
-    conversation_type = models.CharField(
-        max_length=20,
-        choices=ConversationType.choices,
-        default=ConversationType.PRIVATE)
     participants = models.ManyToManyField(User, related_name='conversations')
     creator = models.ForeignKey(User, on_delete=models.DO_NOTHING,null=False, blank=False, related_name="creator", default=1)
     category = models.ForeignKey(
