@@ -3,7 +3,7 @@ from Message.serializers import ConversationSerializer, CategorySerializer,Messa
 from Message.models import Conversation, Message, Notification, Category
 from django.core.exceptions import FieldError, ValidationError as DjangoValidationError # Import Django's ValidationErrors
 from rest_framework.permissions import AllowAny, IsAuthenticated
-from core.mixins import PermissionMixin, AdminOnlyMixin, DateFilterViewSetMixin, SearchMixin
+from core.mixins import PermissionMixin, DateFilterViewSetMixin, SearchMixin
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework.decorators import action
 from rest_framework.response import Response
