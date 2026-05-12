@@ -2,7 +2,7 @@ import api from "@/utils/api";
 import { type ConversationProps } from "@/types/models";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner";
-
+import { useOnlineStatus } from "@/hooks/useOnlineStatus"
 
 type ConversationPayload = {
     id?:number
@@ -23,7 +23,7 @@ type ParticipantsPayload = {
 
 export function useConversation(conversationID?: number, onSuccessCallback?: () => void) {
     const queryClient = useQueryClient();
-
+    const online = useOnlineStatus()  
 
 
     // fetch functionality
@@ -38,6 +38,11 @@ export function useConversation(conversationID?: number, onSuccessCallback?: () 
         queryKey: conversationID ? ["conversation-information", conversationID] : ["conversation-information-temp"],
         queryFn: () => fetchConversation(),
         enabled: !!conversationID,
+        // ── offline support ──────────────────────
+        staleTime: 1000 * 60 * 5,      // 5 mins — no refetch if still fresh
+        gcTime: 1000 * 60 * 60 * 24,   // 24 hrs — keep cache even when unused
+        retry: online ? 3 : 0,         // don't retry when offline
+        // ────────────────────────────────────────
     })
 
     const cleanPayload = (payload: ConversationPayload) => {
@@ -53,7 +58,7 @@ export function useConversation(conversationID?: number, onSuccessCallback?: () 
     // create or update mutation
       const mutation = useMutation<ConversationProps, Error, ConversationPayload>({
             mutationFn: async(payload:ConversationPayload) => {
-
+                if (!online) throw new Error("You're offline.")  // ← block writes
                 // clean the payload
                 const cleanedData = cleanPayload({
                     ...payload
@@ -87,6 +92,7 @@ export function useConversation(conversationID?: number, onSuccessCallback?: () 
     //   delete mutation
         const deleteMutation = useMutation<void, Error, number>({
             mutationFn: async (id:number) => {
+            if (!online) throw new Error("You're offline.")  // ← block writes
             await api.delete(`/api/conversation/${id}/`)
             },
 
@@ -102,6 +108,7 @@ export function useConversation(conversationID?: number, onSuccessCallback?: () 
         })
         const addParticipantsMutation = useMutation({
             mutationFn: async ({ conversationId, user_ids }: ParticipantsPayload) => {
+                if (!online) throw new Error("You're offline.")  // ← block writes
                 const response = await api.post(
                 `/api/conversation/${conversationId}/add-participants/`,
                 { user_ids }
@@ -124,6 +131,7 @@ export function useConversation(conversationID?: number, onSuccessCallback?: () 
 
         const removeParticipantsMutation = useMutation({
         mutationFn: async ({ conversationId, user_ids }: ParticipantsPayload) => {
+            if (!online) throw new Error("You're offline.")  // ← block writes
             const response = await api.post(
             `/api/conversation/${conversationId}/remove-participants/`,
             { user_ids }
